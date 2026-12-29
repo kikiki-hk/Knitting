@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>編織小幫手 | Knitting & Crochet Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Noto Sans TC & Zen Maru Gothic -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cream: '#FAF7F2',       // 米白底色
+                        oat: '#EFE9E0',         // 燕麥色卡片/次要背景
+                        oatDark: '#E2D8C8',     // 燕麥深色邊框
+                        terracotta: '#D98A7C',  // 陶土粉主色
+                        terracottaDark: '#C27163',
+                        sage: '#8FA696',        // 鼠尾草綠輔助色
+                        sageDark: '#748C7B',
+                        cocoa: '#4A3F35',       // 溫暖深啡文字
+                        cocoaLight: '#7A6E63',  // 淺啡次要文字
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                        rounded: ['"Zen Maru Gothic"', '"Noto Sans TC"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF7F2;
+            color: #4A3F35;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #EFE9E0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D5C8B8;
+            border-radius: 9999px;
+        }
+        /* 手作虛線邊框質感 */
+        .stitch-border {
+            border: 2px dashed #D5C8B8;
+        }
+        /* 進度標記線拖曳區禁止預設觸控捲動 */
+        .marker-handle {
+            touch-action: none;
+            user-select: none;
+        }
+        /* 按鈕點擊微縮效果 */
+        .btn-press:active {
+            transform: scale(0.96);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20 md:pb-6">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-oat/90 backdrop-blur-md sticky top-0 z-30 border-b border-oatDark px-4 py-3 shadow-sm">
+        <div class="max-w-5xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-2xl bg-terracotta text-white flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-mitten text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-rounded font-bold text-lg md:text-xl text-cocoa tracking-wide">編織小幫手</h1>
+                    <p class="text-xs text-cocoaLight hidden sm:block">慢慢織，享受每一針嘅溫度 🧶</p>
+                </div>
+            </div>
+
+            <!-- 桌面 / iPad 版分頁切換 -->
+            <nav class="hidden md:flex bg-cream p-1 rounded-2xl border border-oatDark">
+                <button onclick="switchTab('projects')" id="nav-desk-projects" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-list-check"></i> 進行中作品
+                </button>
+                <button onclick="switchTab('gallery')" id="nav-desk-gallery" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-images"></i> 作品相簿
+                </button>
+                <button onclick="switchTab('yarn')" id="nav-desk-yarn" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-circle-nodes"></i> 毛線庫存
+                </button>
+                <button onclick="switchTab('tools')" id="nav-desk-tools" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> 工具箱
+                </button>
+            </nav>
+
+            <!-- 備份與設定按鈕 -->
+            <div class="flex items-center gap-2">
+                <!-- 雲端同步狀態與帳號按鈕 -->
+                <button onclick="openAuthModal()" id="header-auth-btn" class="px-3 py-2 rounded-xl bg-cream hover:bg-oatDark/40 border border-oatDark text-cocoa text-xs sm:text-sm font-medium transition flex items-center gap-1.5 btn-press" title="雲端同步與登入">
+                    <span id="sync-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+                    <span id="header-auth-text" class="hidden sm:inline">訪客模式</span>
+                </button>
+                <button onclick="openBackupModal()" class="px-3 py-2 rounded-xl bg-cream hover:bg-oatDark/40 border border-oatDark text-cocoa text-xs sm:text-sm font-medium transition flex items-center gap-1.5 btn-press" title="資料備份與還原">
+                    <i class="fa-solid fa-cloud-arrow-up text-sageDark"></i>
+                    <span class="hidden sm:inline">備份 / 還原</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 未登入訪客提示橫幅 -->
+    <div id="guest-banner" class="bg-terracotta/15 border-b border-terracotta/30 px-4 py-2 text-xs text-cocoa flex flex-wrap items-center justify-center gap-2">
+        <span><i class="fa-solid fa-cloud text-terracottaDark mr-1"></i> 目前處於 <strong>訪客模式（本機儲存）</strong>，登入帳號即可在 iPad / iPhone / 電腦間自動即時同步！</span>
+        <button onclick="openAuthModal()" class="bg-terracotta hover:bg-terracottaDark text-white px-3 py-1 rounded-xl font-bold transition btn-press">立即登入 / 註冊</button>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-5">
+        
+        <!-- 提示訊息 Toast -->
+        <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-cocoa text-cream px-4 py-2.5 rounded-2xl shadow-lg text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-2">
+            <i class="fa-solid fa-circle-check text-sage"></i>
+            <span id="toast-msg">已儲存</span>
+        </div>
+
+        <!-- ================= 分頁 1：進行中作品 & 織圖進度 ================= -->
+        <section id="tab-projects" class="space-y-6">
+            <!-- 作品列表視圖 -->
+            <div id="projects-list-view" class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-rounded font-bold text-xl text-cocoa">我的編織作品</h2>
+                        <p class="text-xs text-cocoaLight">撳入作品就可以用大按鈕計數同埋睇織圖進度啦！</p>
+                    </div>
+                    <button onclick="openProjectFormModal()" class="bg-terracotta hover:bg-terracottaDark text-white px-4 py-2.5 rounded-2xl text-sm font-medium shadow-sm transition flex items-center gap-2 btn-press">
+                        <i class="fa-solid fa-plus"></i> 開新作品
+                    </button>
+                </div>
+
+                <!-- 狀態篩選 -->
+                <div class="flex gap-2 overflow-x-auto pb-1">
+                    <button onclick="filterProjects('all')" class="proj-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-cocoa text-cream shrink-0" data-filter="all">全部作品</button>
+                    <button onclick="filterProjects('active')" class="proj-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-oat text-cocoa hover:bg-oatDark shrink-0" data-filter="active">進行中 🔥</button>
+                    <button onclick="filterProjects('paused')" class="proj-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-oat text-cocoa hover:bg-oatDark shrink-0" data-filter="paused">暫停中 ☕</button>
+                    <button onclick="filterProjects('completed')" class="proj-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-oat text-cocoa hover:bg-oatDark shrink-0" data-filter="completed">已完成 🎉</button>
+                </div>
+
+                <!-- 作品卡片網格 -->
+                <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- JS 動態生成 -->
+                </div>
+            </div>
+
+            <!-- 單一作品詳細工作台視圖（計數器 + 織圖追蹤） -->
+            <div id="project-workspace-view" class="hidden space-y-5">
+                <!-- 返回與標題列 -->
+                <div class="flex items-center justify-between gap-2 bg-oat p-3 rounded-2xl border border-oatDark">
+                    <button onclick="closeProjectWorkspace()" class="px-3 py-2 rounded-xl bg-cream hover:bg-oatDark/50 text-cocoa text-sm font-medium flex items-center gap-1.5 btn-press">
+                        <i class="fa-solid fa-arrow-left"></i> 返回列表
+                    </button>
+                    <div class="text-center flex-1 truncate px-2">
+                        <span id="ws-type-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-sage/20 text-sageDark font-bold">棒針</span>
+                        <h2 id="ws-title" class="font-rounded font-bold text-base sm:text-lg text-cocoa truncate">作品名稱</h2>
+                    </div>
+                    <button onclick="editCurrentProject()" class="px-3 py-2 rounded-xl bg-cream hover:bg-oatDark/50 text-cocoa text-sm font-medium flex items-center gap-1.5 btn-press" title="編輯作品設定">
+                        <i class="fa-solid fa-pen-to-square"></i> <span class="hidden sm:inline">編輯</span>
+                    </button>
+                </div>
+
+                <!-- 核心區塊：左右兩欄（手機上下排列） -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    
+                    <!-- 左欄 (5份)：大按鈕計數器 + 關聯材料與筆記 + 作品相片 -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <!-- 主段數/行數計數器卡片 -->
+                        <div class="bg-white rounded-3xl p-5 shadow-sm border border-oatDark space-y-4">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase tracking-wider text-cocoaLight flex items-center gap-1.5">
+                                    <i class="fa-solid fa-layer-group text-terracotta"></i> 主段數 / 行數進度
+                                </span>
+                                <select id="ws-status-select" onchange="updateWorkspaceStatus(this.value)" class="text-xs bg-oat border border-oatDark rounded-xl px-2.5 py-1 text-cocoa font-medium focus:outline-none">
+                                    <option value="active">🔥 進行中</option>
+                                    <option value="paused">☕ 暫停中</option>
+                                    <option value="completed">🎉 已完成</option>
+                                </select>
+                            </div>
+
+                            <!-- 數字顯示 -->
+                            <div class="text-center py-2 bg-cream rounded-2xl border border-oatDark/60 relative">
+                                <div class="flex items-baseline justify-center gap-2">
+                                    <span id="ws-current-row" class="font-rounded font-bold text-6xl sm:text-7xl text-cocoa">0</span>
+                                    <span class="text-lg text-cocoaLight font-medium">/ <span id="ws-total-rows">100</span> 段</span>
+                                </div>
+                                <p id="ws-percent-text" class="text-xs font-bold text-sageDark mt-1">完成度 0%</p>
+                            </div>
+
+                            <!-- 進度條 -->
+                            <div class="w-full bg-oat rounded-full h-3 overflow-hidden">
+                                <div id="ws-progress-bar" class="bg-terracotta h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+
+                            <!-- 超大單手操作按鈕 -->
+                            <div class="grid grid-cols-3 gap-3 pt-1">
+                                <button onclick="changeMainRow(-1)" class="col-span-1 bg-oat hover:bg-oatDark text-cocoa rounded-2xl py-4 sm:py-5 flex flex-col items-center justify-center shadow-sm transition btn-press border border-oatDark">
+                                    <i class="fa-solid fa-minus text-xl"></i>
+                                    <span class="text-xs font-bold mt-1">-1 段</span>
+                                </button>
+                                <button onclick="changeMainRow(1)" class="col-span-2 bg-terracotta hover:bg-terracottaDark text-white rounded-2xl py-4 sm:py-5 flex flex-col items-center justify-center shadow-md transition btn-press">
+                                    <i class="fa-solid fa-plus text-2xl"></i>
+                                    <span class="text-base font-bold mt-0.5">+1 段 (織完一行)</span>
+                                </button>
+                            </div>
+
+                            <!-- 次要計數器（花樣循環 / 加減針間隔） -->
+                            <div class="pt-3 border-t border-oatDark flex items-center justify-between gap-2">
+                                <div>
+                                    <p class="text-xs font-bold text-cocoa flex items-center gap-1">
+                                        <i class="fa-solid fa-rotate text-sageDark"></i> 花樣 / 加減針循環
+                                    </p>
+                                    <p class="text-[11px] text-cocoaLight">記錄每幾段加針或花樣重複</p>
+                                </div>
+                                <div class="flex items-center gap-2 bg-cream px-2.5 py-1.5 rounded-2xl border border-oatDark">
+                                    <button onclick="changeSubRow(-1)" class="w-8 h-8 rounded-xl bg-oat hover:bg-oatDark text-cocoa flex items-center justify-center btn-press">
+                                        <i class="fa-solid fa-minus text-xs"></i>
+                                    </button>
+                                    <span id="ws-sub-row" class="font-rounded font-bold text-xl w-8 text-center text-sageDark">0</span>
+                                    <button onclick="changeSubRow(1)" class="w-8 h-8 rounded-xl bg-sage hover:bg-sageDark text-white flex items-center justify-center btn-press">
+                                        <i class="fa-solid fa-plus text-xs"></i>
+                                    </button>
+                                    <button onclick="resetSubRow()" class="text-xs text-cocoaLight hover:text-terracotta px-1.5 underline" title="歸零">歸零</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 關聯毛線與工具 + 自由筆記 -->
+                        <div class="bg-white rounded-3xl p-5 shadow-sm border border-oatDark space-y-4">
+                            <h3 class="font-rounded font-bold text-base text-cocoa flex items-center gap-2">
+                                <i class="fa-solid fa-tags text-sageDark"></i> 使用材料與筆記
+                            </h3>
+
+                            <!-- 關聯毛線與工具展示 -->
+                            <div class="space-y-2 text-xs">
+                                <div class="bg-cream p-3 rounded-2xl border border-oatDark/70">
+                                    <span class="text-cocoaLight block mb-1 font-medium">使用毛線：</span>
+                                    <div id="ws-linked-yarns" class="flex flex-wrap gap-1.5">
+                                        <!-- 動態填入 -->
+                                    </div>
+                                </div>
+                                <div class="bg-cream p-3 rounded-2xl border border-oatDark/70">
+                                    <span class="text-cocoaLight block mb-1 font-medium">使用工具 / 針號：</span>
+                                    <div id="ws-linked-tools" class="flex flex-wrap gap-1.5">
+                                        <!-- 動態填入 -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 自由筆記欄 -->
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label class="text-xs font-bold text-cocoa">手作備忘筆記（針號修改、鬆緊度、尺寸）：</label>
+                                    <span id="note-save-status" class="text-[11px] text-sageDark opacity-0 transition-opacity">已自動儲存</span>
+                                </div>
+                                <textarea id="ws-notes" rows="4" oninput="autoSaveNotes()" placeholder="例如：袖口改用細一號嘅 3.5mm 輪針，織緊少少會更貼服..." class="w-full bg-cream border border-oatDark rounded-2xl p-3 text-sm text-cocoa focus:outline-none focus:border-terracotta resize-none"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- 完成品作品相片 / 進度相簿區塊 -->
+                        <div id="ws-photos-card" class="bg-white rounded-3xl p-5 shadow-sm border border-oatDark space-y-3 transition-all">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="font-rounded font-bold text-base text-cocoa flex items-center gap-2">
+                                        <i class="fa-solid fa-camera-retro text-terracotta"></i> 作品相片 / 完成品展示
+                                    </h3>
+                                    <p id="ws-photos-subtitle" class="text-[11px] text-cocoaLight mt-0.5">記錄進度或放低你嘅完成品靚相，可設定封面相片！</p>
+                                </div>
+                                <label class="cursor-pointer bg-terracotta hover:bg-terracottaDark text-white px-3 py-2 rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5 shrink-0 btn-press">
+                                    <i class="fa-solid fa-plus"></i> 上傳相片
+                                    <input type="file" accept="image/*" multiple onchange="handleProjectPhotosUpload(event)" class="hidden">
+                                </label>
+                            </div>
+
+                            <!-- 拖放上傳提示區 -->
+                            <div id="project-photo-dropzone" class="rounded-2xl border-2 border-dashed border-oatDark bg-cream/60 p-4 text-center transition-colors">
+                                <div id="ws-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-left">
+                                    <!-- JS 動態生成相片卡片 -->
+                                </div>
+                                <div id="ws-photos-empty" class="py-4 space-y-1.5">
+                                    <i class="fa-regular fa-images text-3xl text-cocoaLight/50"></i>
+                                    <p class="text-xs font-medium text-cocoaLight">未有作品相片</p>
+                                    <p class="text-[11px] text-cocoaLight/80">拖放相片嚟呢度，或者撳右上角「上傳相片」</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 作品來源參考區塊（網頁連結 / YouTube 教學 / 靈感參考圖片） -->
+                        <div class="bg-white rounded-3xl p-5 shadow-sm border border-oatDark space-y-4">
+                            <h3 class="font-rounded font-bold text-base text-cocoa flex items-center gap-2">
+                                <i class="fa-solid fa-bookmark text-terracotta"></i> 作品來源參考
+                            </h3>
+
+                            <!-- 1. 網頁連結 -->
+                            <div class="space-y-2 bg-cream/70 p-3.5 rounded-2xl border border-oatDark/70">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-cocoa flex items-center gap-1.5">
+                                        <i class="fa-solid fa-link text-sageDark"></i> 網頁連結 (Web URL)
+                                    </span>
+                                </div>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input type="text" id="ref-web-title" placeholder="連結標題 (如：Ravelry 織圖)" class="flex-1 bg-white border border-oatDark rounded-xl px-3 py-1.5 text-xs text-cocoa focus:outline-none focus:border-terracotta">
+                                    <input type="url" id="ref-web-url" placeholder="https://..." class="flex-1 bg-white border border-oatDark rounded-xl px-3 py-1.5 text-xs text-cocoa focus:outline-none focus:border-terracotta">
+                                    <button onclick="addRefWebLink()" class="bg-sage hover:bg-sageDark text-white px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 btn-press">新增</button>
+                                </div>
+                                <div id="ws-ref-web-list" class="space-y-1.5 pt-1"></div>
+                            </div>
+
+                            <!-- 2. YouTube 教學影片 -->
+                            <div class="space-y-2 bg-cream/70 p-3.5 rounded-2xl border border-oatDark/70">
+                                <span class="text-xs font-bold text-cocoa flex items-center gap-1.5">
+                                    <i class="fa-brands fa-youtube text-red-500"></i> YouTube 教學影片
+                                </span>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input type="text" id="ref-yt-title" placeholder="影片標題 (選填)" class="flex-1 bg-white border border-oatDark rounded-xl px-3 py-1.5 text-xs text-cocoa focus:outline-none focus:border-terracotta">
+                                    <input type="url" id="ref-yt-url" placeholder="貼上 YouTube 連結..." class="flex-1 bg-white border border-oatDark rounded-xl px-3 py-1.5 text-xs text-cocoa focus:outline-none focus:border-terracotta">
+                                    <button onclick="addRefYouTubeLink()" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 btn-press">加入</button>
+                                </div>
+                                <div id="ws-ref-yt-list" class="space-y-2 pt-1"></div>
+                            </div>
+
+                            <!-- 3. 來源參考圖片 -->
+                            <div class="space-y-2 bg-cream/70 p-3.5 rounded-2xl border border-oatDark/70">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-cocoa flex items-center gap-1.5">
+                                        <i class="fa-solid fa-image text-terracotta"></i> 靈感 / 來源參考圖片
+                                    </span>
+                                    <label class="cursor-pointer bg-oat hover:bg-oatDark text-cocoa px-2.5 py-1 rounded-xl text-xs font-bold transition flex items-center gap-1 btn-press">
+                                        <i class="fa-solid fa-plus"></i> 上傳參考圖
+                                        <input type="file" accept="image/*" multiple onchange="handleRefImagesUpload(event)" class="hidden">
+                                    </label>
+                                </div>
+                                <div id="ws-ref-images-grid" class="grid grid-cols-3 gap-2 pt-1"></div>
+                                <p id="ws-ref-images-empty" class="text-[11px] text-cocoaLight text-center py-2">未有參考圖片</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右欄 (7份)：織圖追蹤器（文字步驟 + 圖片紅色標記線） -->
+                    <div class="lg:col-span-7 bg-white rounded-3xl p-5 shadow-sm border border-oatDark flex flex-col space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-oatDark pb-3">
+                            <h3 class="font-rounded font-bold text-base text-cocoa flex items-center gap-2">
+                                <i class="fa-solid fa-scroll text-terracotta"></i> 織圖進度追蹤
+                            </h3>
+                            <!-- 模式切換按鈕 -->
+                            <div class="flex bg-oat p-1 rounded-xl text-xs font-medium">
+                                <button onclick="switchPatternMode('text')" id="pat-tab-text" class="px-3 py-1.5 rounded-lg transition">文字步驟拆解</button>
+                                <button onclick="switchPatternMode('image')" id="pat-tab-image" class="px-3 py-1.5 rounded-lg transition">織圖圖片標記線</button>
+                            </div>
+                        </div>
+
+                        <!-- 模式 A：文字織圖步驟拆解 -->
+                        <div id="pattern-text-section" class="space-y-3 flex-1 flex flex-col">
+                            <div class="flex items-center justify-between text-xs text-cocoaLight">
+                                <span>點擊步驟可以「高亮標記」目前織緊邊行，或者勾選完成！</span>
+                                <button onclick="toggleEditPatternText()" id="btn-toggle-pat-edit" class="text-terracottaDark font-bold hover:underline flex items-center gap-1">
+                                    <i class="fa-solid fa-pen"></i> 編輯織圖文字
+                                </button>
+                            </div>
+
+                            <!-- 檢視/互動模式 -->
+                            <div id="pattern-steps-list" class="space-y-2 max-h-[500px] overflow-y-auto pr-1">
+                                <!-- 動態生成每行步驟 -->
+                            </div>
+
+                            <!-- 編輯文字模式 -->
+                            <div id="pattern-text-editor" class="hidden space-y-2">
+                                <p class="text-xs text-cocoaLight bg-oat/60 p-2.5 rounded-xl">
+                                    💡 貼士：每一行代表一個步驟或段落（例如：「第1段：起針 60 針」），儲存後就會自動拆解成可點擊標記嘅清單！
+                                </p>
+                                <textarea id="pattern-raw-textarea" rows="10" placeholder="第1段：環形起針 6針&#10;第2段：每針加針 (12針)&#10;第3段：(1短針, 1加針) x 6 (18針)&#10;第4-8段：不加不減 18短針" class="w-full bg-cream border border-oatDark rounded-2xl p-3 text-sm text-cocoa focus:outline-none focus:border-terracotta font-mono"></textarea>
+                                <div class="flex justify-end gap-2">
+                                    <button onclick="toggleEditPatternText()" class="px-4 py-2 rounded-xl bg-oat text-cocoa text-xs font-medium">取消</button>
+                                    <button onclick="savePatternText()" class="px-4 py-2 rounded-xl bg-sage text-white text-xs font-bold shadow-sm">儲存並拆解步驟</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 模式 B：織圖圖片 + 可拖曳紅色標記線 -->
+                        <div id="pattern-image-section" class="hidden space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 bg-cream p-3 rounded-2xl border border-oatDark">
+                                <div class="text-xs text-cocoa">
+                                    <p class="font-bold">拖曳紅色標記線，對準你目前織到嘅位置 👇</p>
+                                    <p class="text-cocoaLight text-[11px]">支援上傳圖片或直接 Ctrl+V / 貼上織圖截圖</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <label class="cursor-pointer bg-terracotta hover:bg-terracottaDark text-white px-3 py-2 rounded-xl text-xs font-medium transition flex items-center gap-1.5 btn-press">
+                                        <i class="fa-solid fa-image"></i> 上傳織圖
+                                        <input type="file" accept="image/*" onchange="handlePatternImageUpload(event)" class="hidden">
+                                    </label>
+                                    <button id="btn-remove-pat-img" onclick="removePatternImage()" class="hidden px-2.5 py-2 rounded-xl bg-oat hover:bg-oatDark text-cocoa text-xs" title="移除圖片">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 圖片與紅色標記線容器 -->
+                            <div id="pattern-image-container" class="relative w-full min-h-[300px] bg-oat/40 rounded-2xl border-2 border-dashed border-oatDark flex items-center justify-center overflow-hidden select-none">
+                                <!-- 預設無圖片提示 -->
+                                <div id="pattern-image-placeholder" class="text-center p-6 space-y-2">
+                                    <i class="fa-regular fa-image text-4xl text-cocoaLight/60"></i>
+                                    <p class="text-sm font-medium text-cocoaLight">未有織圖圖片</p>
+                                    <p class="text-xs text-cocoaLight/80">撳右上角「上傳織圖」或者直接貼上截圖</p>
+                                </div>
+
+                                <!-- 織圖本體 -->
+                                <img id="pattern-img-el" src="" alt="織圖" class="hidden w-full h-auto block pointer-events-none">
+
+                                <!-- 可拖曳紅色進度標記線 -->
+                                <div id="row-marker-line" class="hidden absolute left-0 right-0 z-20 marker-handle cursor-ns-resize group" style="top: 50%;">
+                                    <div class="w-full h-[3px] bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)] relative flex items-center">
+                                        <!-- 左側拖曳手柄 -->
+                                        <div class="bg-red-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-r-full shadow-md flex items-center gap-1 -ml-0.5">
+                                            <i class="fa-solid fa-up-down text-[10px]"></i>
+                                            <span>織到呢度</span>
+                                        </div>
+                                        <!-- 右側微調按鈕 -->
+                                        <div class="ml-auto flex items-center gap-1 pr-1">
+                                            <button type="button" onclick="nudgeMarkerLine(-2)" class="w-7 h-7 rounded-full bg-red-500 text-white shadow flex items-center justify-center text-xs hover:bg-red-600" title="向上微調">
+                                                <i class="fa-solid fa-chevron-up"></i>
+                                            </button>
+                                            <button type="button" onclick="nudgeMarkerLine(2)" class="w-7 h-7 rounded-full bg-red-500 text-white shadow flex items-center justify-center text-xs hover:bg-red-600" title="向下微調">
+                                                <i class="fa-solid fa-chevron-down"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= 分頁 2：作品相簿 (Gallery) ================= -->
+        <section id="tab-gallery" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-rounded font-bold text-xl text-cocoa">作品相簿牆</h2>
+                    <p class="text-xs text-cocoaLight">隨時欣賞你嘅編織成果，撳相片可以放大預覽或者跳返去作品詳情！</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="filterGallery('all')" class="gallery-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-cocoa text-cream" data-filter="all">全部相片</button>
+                    <button onclick="filterGallery('completed')" class="gallery-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-oat text-cocoa hover:bg-oatDark" data-filter="completed">🎉 已完成作品</button>
+                </div>
+            </div>
+
+            <div id="gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                <!-- JS 動態生成 -->
+            </div>
+        </section>
+
+        <!-- ================= 分頁 3：毛線庫存 (Yarn Stash) ================= -->
+        <section id="tab-yarn" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-rounded font-bold text-xl text-cocoa">毛線庫存櫃</h2>
+                    <p class="text-xs text-cocoaLight">記錄手邊嘅線材色號、購買來源同剩餘數量，買線唔怕重複買！</p>
+                </div>
+                <button onclick="openYarnModal()" class="bg-terracotta hover:bg-terracottaDark text-white px-4 py-2.5 rounded-2xl text-sm font-medium shadow-sm transition flex items-center gap-2 btn-press">
+                    <i class="fa-solid fa-plus"></i> 新增毛線
+                </button>
+            </div>
+
+            <!-- 搜尋與粗細篩選 -->
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-cocoaLight text-xs"></i>
+                    <input type="text" id="yarn-search" oninput="renderYarnList()" placeholder="搜尋品牌、名稱、色號、材質或購買來源..." class="w-full bg-white border border-oatDark rounded-2xl pl-9 pr-4 py-2 text-sm text-cocoa focus:outline-none focus:border-terracotta">
+                </div>
+                <select id="yarn-weight-filter" onchange="renderYarnList()" class="bg-white border border-oatDark rounded-2xl px-3.5 py-2 text-sm text-cocoa focus:outline-none">
+                    <option value="all">所有粗細 (Weight)</option>
+                    <option value="Lace">Lace (蕾絲線)</option>
+                    <option value="Fingering">Fingering (極細/襪線)</option>
+                    <option value="Sport">Sport (細線)</option>
+                    <option value="DK">DK (中細線)</option>
+                    <option value="Worsted">Worsted (中粗線)</option>
+                    <option value="Bulky">Bulky (粗線)</option>
+                </select>
+                <select id="yarn-source-filter" onchange="renderYarnList()" class="bg-white border border-oatDark rounded-2xl px-3.5 py-2 text-sm text-cocoa focus:outline-none">
+                    <option value="all">所有購買來源</option>
+                    <option value="Daiso">Daiso</option>
+                    <option value="淘寶">淘寶</option>
+                    <option value="日本樂天/代購">日本樂天/代購</option>
+                    <option value="本地毛冷店">本地毛冷店</option>
+                    <option value="手作市集">手作市集</option>
+                    <option value="朋友贈送">朋友贈送</option>
+                    <option value="其他">其他</option>
+                </select>
+            </div>
+
+            <!-- 快速來源篩選標籤 -->
+            <div class="flex gap-2 overflow-x-auto pb-1">
+                <button onclick="setYarnSourceChip('all')" class="yarn-source-chip px-3 py-1 rounded-xl text-xs font-medium bg-cocoa text-cream shrink-0" data-source="all">全部來源</button>
+                <button onclick="setYarnSourceChip('Daiso')" class="yarn-source-chip px-3 py-1 rounded-xl text-xs font-medium bg-oat text-cocoa hover:bg-oatDark shrink-0" data-source="Daiso">Daiso</button>
+                <button onclick="setYarnSourceChip('淘寶')" class="yarn-source-chip px-3 py-1 rounded-xl text-xs font-medium bg-oat text-cocoa hover:bg-oatDark shrink-0" data-source="淘寶">淘寶</button>
+                <button onclick="setYarnSourceChip('日本樂天/代購')" class="yarn-source-chip px-3 py-1 rounded-xl text-xs font-medium bg-oat text-cocoa hover:bg-oatDark shrink-0" data-source="日本樂天/代購">日本樂天/代購</button>
+                <button onclick="setYarnSourceChip('本地毛冷店')" class="yarn-source-chip px-3 py-1 rounded-xl text-xs font-medium bg-oat text-cocoa hover:bg-oatDark shrink-0" data-source="本地毛冷店">本地毛冷店</button>
+                <button onclick="setYarnSourceChip('手作市集')" class="yarn-source-chip px-3 py-1 rounded-xl text-xs font-medium bg-oat text-cocoa hover:bg-oatDark shrink-0" data-source="手作市集">手作市集</button>
+                <button onclick="setYarnSourceChip('朋友贈送')" class="yarn-source-chip px-3 py-1 rounded-xl text-xs font-medium bg-oat text-cocoa hover:bg-oatDark shrink-0" data-source="朋友贈送">朋友贈送</button>
+                <button onclick="setYarnSourceChip('其他')" class="yarn-source-chip px-3 py-1 rounded-xl text-xs font-medium bg-oat text-cocoa hover:bg-oatDark shrink-0" data-source="其他">其他</button>
+            </div>
+
+            <!-- 毛線列表網格 -->
+            <div id="yarn-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- JS 動態生成 -->
+            </div>
+        </section>
+
+        <!-- ================= 分頁 4：工具箱 (Tools & Needles) ================= -->
+        <section id="tab-tools" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-rounded font-bold text-xl text-cocoa">編織工具箱</h2>
+                    <p class="text-xs text-cocoaLight">開新作品前快速睇下邊支棒針、鉤針閒置緊！</p>
+                </div>
+                <button onclick="openToolModal()" class="bg-terracotta hover:bg-terracottaDark text-white px-4 py-2.5 rounded-2xl text-sm font-medium shadow-sm transition flex items-center gap-2 btn-press">
+                    <i class="fa-solid fa-plus"></i> 新增工具
+                </button>
+            </div>
+
+            <!-- 工具類別篩選 -->
+            <div class="flex gap-2 overflow-x-auto pb-1">
+                <button onclick="filterTools('all')" class="tool-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-cocoa text-cream shrink-0" data-filter="all">全部工具</button>
+                <button onclick="filterTools('棒針')" class="tool-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-oat text-cocoa hover:bg-oatDark shrink-0" data-filter="棒針">棒針 / 輪針</button>
+                <button onclick="filterTools('鉤針')" class="tool-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-oat text-cocoa hover:bg-oatDark shrink-0" data-filter="鉤針">鉤針</button>
+                <button onclick="filterTools('配件')" class="tool-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-oat text-cocoa hover:bg-oatDark shrink-0" data-filter="配件">記號扣 / 配件</button>
+                <button onclick="filterTools('idle')" class="tool-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-medium bg-sage/20 text-sageDark hover:bg-sage/30 shrink-0" data-filter="idle">✨ 只睇閒置中</button>
+            </div>
+
+            <!-- 工具列表網格 -->
+            <div id="tools-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- JS 動態生成 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 手機版底部固定導覽列 -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-oat/95 backdrop-blur-md border-t border-oatDark z-30 px-2 py-1.5 flex justify-around items-center shadow-[0_-2px_10px_rgba(0,0,0,0.03)]">
+        <button onclick="switchTab('projects')" id="nav-mob-projects" class="mob-tab-btn flex-1 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-xs font-medium transition">
+            <i class="fa-solid fa-list-check text-lg"></i>
+            <span>作品進度</span>
+        </button>
+        <button onclick="switchTab('gallery')" id="nav-mob-gallery" class="mob-tab-btn flex-1 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-xs font-medium transition">
+            <i class="fa-solid fa-images text-lg"></i>
+            <span>作品相簿</span>
+        </button>
+        <button onclick="switchTab('yarn')" id="nav-mob-yarn" class="mob-tab-btn flex-1 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-xs font-medium transition">
+            <i class="fa-solid fa-circle-nodes text-lg"></i>
+            <span>毛線庫存</span>
+        </button>
+        <button onclick="switchTab('tools')" id="nav-mob-tools" class="mob-tab-btn flex-1 py-1.5 rounded-xl flex flex-col items-center gap-0.5 text-xs font-medium transition">
+            <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
+            <span>工具箱</span>
+        </button>
+    </nav>
+
+    <!-- ==================== 彈出視窗 (Modals) ==================== -->
+
+    <!-- 1. 新增/編輯作品 Modal -->
+    <div id="project-modal" class="fixed inset-0 bg-cocoa/40 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-cream rounded-3xl max-w-lg w-full p-6 shadow-xl border border-oatDark space-y-4 my-auto max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-oatDark pb-3">
+                <h3 id="proj-modal-title" class="font-rounded font-bold text-lg text-cocoa">開新編織作品</h3>
+                <button onclick="closeModal('project-modal')" class="w-8 h-8 rounded-full bg-oat text-cocoa flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="project-form" onsubmit="saveProjectForm(event)" class="space-y-3.5 text-sm">
+                <input type="hidden" id="proj-id">
+                <div>
+                    <label class="block text-xs font-bold text-cocoa mb-1">作品名稱 *</label>
+                    <input type="text" id="proj-name" required placeholder="例如：冬日麻花冷衫、莓果色鉤針水壺袋" class="w-full bg-white border border-oatDark rounded-xl px-3.5 py-2.5 text-cocoa focus:outline-none focus:border-terracotta">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">編織類型</label>
+                        <select id="proj-type" class="w-full bg-white border border-oatDark rounded-xl px-3 py-2.5 text-cocoa focus:outline-none">
+                            <option value="棒針">棒針 (Knitting)</option>
+                            <option value="鉤針">鉤針 (Crochet)</option>
+                            <option value="阿富汗針">阿富汗針 (Tunisian)</option>
+                            <option value="其他">其他手作</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">目前狀態</label>
+                        <select id="proj-status" class="w-full bg-white border border-oatDark rounded-xl px-3 py-2.5 text-cocoa focus:outline-none">
+                            <option value="active">🔥 進行中</option>
+                            <option value="paused">☕ 暫停中</option>
+                            <option value="completed">🎉 已完成</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">目前完成段數/行數</label>
+                        <input type="number" id="proj-current-row" min="0" value="0" class="w-full bg-white border border-oatDark rounded-xl px-3.5 py-2 text-cocoa focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">目標總段數/行數 *</label>
+                        <input type="number" id="proj-total-rows" min="1" required value="50" class="w-full bg-white border border-oatDark rounded-xl px-3.5 py-2 text-cocoa focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 關聯毛線多選 -->
+                <div>
+                    <label class="block text-xs font-bold text-cocoa mb-1">選用毛線（可多選）</label>
+                    <div id="proj-yarn-checkboxes" class="max-h-28 overflow-y-auto bg-white border border-oatDark rounded-xl p-2.5 space-y-1.5 text-xs">
+                        <!-- 動態生成 -->
+                    </div>
+                </div>
+
+                <!-- 關聯工具多選 -->
+                <div>
+                    <label class="block text-xs font-bold text-cocoa mb-1">選用工具 / 針號（可多選）</label>
+                    <div id="proj-tool-checkboxes" class="max-h-28 overflow-y-auto bg-white border border-oatDark rounded-xl p-2.5 space-y-1.5 text-xs">
+                        <!-- 動態生成 -->
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center pt-3 border-t border-oatDark">
+                    <button type="button" id="btn-delete-proj" onclick="deleteCurrentProject()" class="hidden text-red-500 hover:underline text-xs font-bold">
+                        <i class="fa-solid fa-trash"></i> 刪除此作品
+                    </button>
+                    <div class="flex gap-2 ml-auto">
+                        <button type="button" onclick="closeModal('project-modal')" class="px-4 py-2 rounded-xl bg-oat text-cocoa font-medium">取消</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-terracotta hover:bg-terracottaDark text-white font-bold shadow-sm">儲存作品</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. 新增/編輯毛線 Modal -->
+    <div id="yarn-modal" class="fixed inset-0 bg-cocoa/40 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-cream rounded-3xl max-w-md w-full p-6 shadow-xl border border-oatDark space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-oatDark pb-3">
+                <h3 id="yarn-modal-title" class="font-rounded font-bold text-lg text-cocoa">新增毛線資料</h3>
+                <button onclick="closeModal('yarn-modal')" class="w-8 h-8 rounded-full bg-oat text-cocoa flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="yarn-form" onsubmit="saveYarnForm(event)" class="space-y-3 text-sm">
+                <input type="hidden" id="yarn-id">
+                <div>
+                    <label class="block text-xs font-bold text-cocoa mb-1">品牌 / 毛線名稱 *</label>
+                    <input type="text" id="yarn-name" required placeholder="例如：Hamanaka Amerry 美麗諾羊毛" class="w-full bg-white border border-oatDark rounded-xl px-3.5 py-2 text-cocoa focus:outline-none focus:border-terracotta">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">顏色預覽 & 色號</label>
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="yarn-color-hex" value="#D98A7C" class="w-10 h-10 rounded-xl border border-oatDark cursor-pointer bg-white p-0.5 shrink-0">
+                            <input type="text" id="yarn-color-code" placeholder="色號 #12 陶土粉" class="w-full bg-white border border-oatDark rounded-xl px-2.5 py-2 text-xs text-cocoa focus:outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">材質成分</label>
+                        <input type="text" id="yarn-material" placeholder="例如：70%羊毛 30%壓克力" class="w-full bg-white border border-oatDark rounded-xl px-3 py-2 text-cocoa focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">線材粗細</label>
+                        <select id="yarn-weight" class="w-full bg-white border border-oatDark rounded-xl px-3 py-2 text-cocoa focus:outline-none">
+                            <option value="Lace">Lace (蕾絲線)</option>
+                            <option value="Fingering">Fingering (極細/襪線)</option>
+                            <option value="Sport">Sport (細線)</option>
+                            <option value="DK" selected>DK (中細線)</option>
+                            <option value="Worsted">Worsted (中粗線)</option>
+                            <option value="Bulky">Bulky (粗線)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">建議針號</label>
+                        <input type="text" id="yarn-hook-size" placeholder="例如：棒針 4.0mm / 鉤針 5/0" class="w-full bg-white border border-oatDark rounded-xl px-3 py-2 text-cocoa focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- 購自 / 購買來源 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">購自 / 購買來源</label>
+                        <select id="yarn-source" onchange="toggleYarnSourceCustom()" class="w-full bg-white border border-oatDark rounded-xl px-3 py-2 text-cocoa focus:outline-none">
+                            <option value="Daiso">Daiso</option>
+                            <option value="淘寶">淘寶</option>
+                            <option value="日本樂天/代購">日本樂天/代購</option>
+                            <option value="本地毛冷店">本地毛冷店</option>
+                            <option value="手作市集">手作市集</option>
+                            <option value="朋友贈送">朋友贈送</option>
+                            <option value="其他">其他（自訂）</option>
+                        </select>
+                    </div>
+                    <div id="yarn-source-custom-wrap" class="hidden">
+                        <label class="block text-xs font-bold text-cocoa mb-1">自訂來源名稱</label>
+                        <input type="text" id="yarn-source-custom" placeholder="例如：Yuzawaya、IG 小店..." class="w-full bg-white border border-oatDark rounded-xl px-3 py-2 text-cocoa focus:outline-none focus:border-terracotta">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">剩餘數量</label>
+                        <input type="number" step="0.5" min="0" id="yarn-qty" value="3" class="w-full bg-white border border-oatDark rounded-xl px-3 py-2 text-cocoa focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">數量單位</label>
+                        <select id="yarn-unit" class="w-full bg-white border border-oatDark rounded-xl px-3 py-2 text-cocoa focus:outline-none">
+                            <option value="球">球 (Skeins/Balls)</option>
+                            <option value="克 (g)">克 (g)</option>
+                            <option value="絞">絞 (Hanks)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-cocoa mb-1">存放位置備註</label>
+                    <input type="text" id="yarn-location" placeholder="例如：客廳藤籃第二格、透明收納箱 A" class="w-full bg-white border border-oatDark rounded-xl px-3.5 py-2 text-cocoa focus:outline-none">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-oatDark">
+                    <button type="button" onclick="closeModal('yarn-modal')" class="px-4 py-2 rounded-xl bg-oat text-cocoa font-medium">取消</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-terracotta hover:bg-terracottaDark text-white font-bold shadow-sm">儲存毛線</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. 新增/編輯工具 Modal -->
+    <div id="tool-modal" class="fixed inset-0 bg-cocoa/40 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-cream rounded-3xl max-w-md w-full p-6 shadow-xl border border-oatDark space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-oatDark pb-3">
+                <h3 id="tool-modal-title" class="font-rounded font-bold text-lg text-cocoa">新增編織工具</h3>
+                <button onclick="closeModal('tool-modal')" class="w-8 h-8 rounded-full bg-oat text-cocoa flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="tool-form" onsubmit="saveToolForm(event)" class="space-y-3 text-sm">
+                <input type="hidden" id="tool-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">工具類型</label>
+                        <select id="tool-category" class="w-full bg-white border border-oatDark rounded-xl px-3 py-2 text-cocoa focus:outline-none">
+                            <option value="棒針">棒針 / 輪針</option>
+                            <option value="鉤針">鉤針</option>
+                            <option value="配件">記號扣 / 縫針 / 配件</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">材質</label>
+                        <select id="tool-material" class="w-full bg-white border border-oatDark rounded-xl px-3 py-2 text-cocoa focus:outline-none">
+                            <option value="竹製">竹製 (Bamboo)</option>
+                            <option value="金屬 / 鋁合金">金屬 / 鋁合金</option>
+                            <option value="木製 / 彩木">木製 / 彩木</option>
+                            <option value="樹脂 / 塑膠">樹脂 / 塑膠</option>
+                            <option value="其他">其他</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-cocoa mb-1">工具名稱 / 品牌 *</label>
+                    <input type="text" id="tool-name" required placeholder="例如：Clover 匠 輪針 (80cm)、Tulip 玫瑰鉤針" class="w-full bg-white border border-oatDark rounded-xl px-3.5 py-2 text-cocoa focus:outline-none focus:border-terracotta">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">尺寸規格 (mm / 日規 / 美規)</label>
+                        <input type="text" id="tool-size" placeholder="例如：4.0mm / 日規6號" class="w-full bg-white border border-oatDark rounded-xl px-3 py-2 text-cocoa focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-cocoa mb-1">目前狀態</label>
+                        <select id="tool-status" class="w-full bg-white border border-oatDark rounded-xl px-3 py-2 text-cocoa focus:outline-none">
+                            <option value="idle">✨ 閒置中 (可用)</option>
+                            <option value="in_use">🧶 使用中</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-cocoa mb-1">備註（線長、套裝名稱等）</label>
+                    <input type="text" id="tool-note" placeholder="例如：可換線輪針頭、配有防脫針帽" class="w-full bg-white border border-oatDark rounded-xl px-3.5 py-2 text-cocoa focus:outline-none">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-oatDark">
+                    <button type="button" onclick="closeModal('tool-modal')" class="px-4 py-2 rounded-xl bg-oat text-cocoa font-medium">取消</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-terracotta hover:bg-terracottaDark text-white font-bold shadow-sm">儲存工具</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. 備份與還原 Modal -->
+    <div id="backup-modal" class="fixed inset-0 bg-cocoa/40 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-cream rounded-3xl max-w-md w-full p-6 shadow-xl border border-oatDark space-y-4">
+            <div class="flex items-center justify-between border-b border-oatDark pb-3">
+                <h3 class="font-rounded font-bold text-lg text-cocoa">資料備份與還原</h3>
+                <button onclick="closeModal('backup-modal')" class="w-8 h-8 rounded-full bg-oat text-cocoa flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <p class="text-xs text-cocoaLight leading-relaxed">
+                所有編織記錄都自動儲存在你呢部裝置嘅瀏覽器入面。你可以匯出 JSON 備份檔存入 <strong class="text-cocoa">iCloud Drive</strong>，喺 iPad / iPhone / 電腦之間手動同步進度同相片！
+            </p>
+
+            <div class="space-y-3 pt-2">
+                <button onclick="exportDataJSON()" class="w-full bg-sage hover:bg-sageDark text-white py-3 rounded-2xl text-sm font-bold shadow-sm flex items-center justify-center gap-2 transition btn-press">
+                    <i class="fa-solid fa-download"></i> 匯出備份檔案 (.json)
+                </button>
+
+                <label class="w-full bg-white hover:bg-oat/50 border border-oatDark text-cocoa py-3 rounded-2xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition btn-press">
+                    <i class="fa-solid fa-upload text-terracotta"></i> 匯入還原備份檔案
+                    <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden">
+                </label>
+
+                <div class="pt-3 border-t border-oatDark flex justify-between items-center">
+                    <button onclick="resetToDemoData()" class="text-xs text-cocoaLight hover:text-cocoa underline">重設為預設範例資料</button>
+                    <button onclick="clearAllData()" class="text-xs text-red-500 hover:underline font-medium">清空所有資料</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Firebase 帳號登入與雲端同步 Modal -->
+    <div id="auth-modal" class="fixed inset-0 bg-cocoa/40 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-cream rounded-3xl max-w-md w-full p-6 shadow-xl border border-oatDark space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-oatDark pb-3">
+                <h3 class="font-rounded font-bold text-lg text-cocoa flex items-center gap-2">
+                    <i class="fa-solid fa-cloud text-sageDark"></i> 雲端同步與帳號
+                </h3>
+                <button onclick="closeModal('auth-modal')" class="w-8 h-8 rounded-full bg-oat text-cocoa flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- 已登入狀態 -->
+            <div id="auth-logged-in-view" class="hidden space-y-4 text-center py-2">
+                <div class="w-14 h-14 rounded-full bg-sage/20 text-sageDark mx-auto flex items-center justify-center text-2xl">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <div>
+                    <p class="font-rounded font-bold text-cocoa">已開啟多裝置雲端自動同步</p>
+                    <p id="auth-user-email" class="text-xs text-cocoaLight mt-1"></p>
+                    <p id="auth-sync-detail" class="text-[11px] text-sageDark font-bold mt-1">狀態：已同步</p>
+                </div>
+                <div class="space-y-2 pt-2">
+                    <button onclick="forceCloudPush()" class="w-full bg-sage hover:bg-sageDark text-white py-2.5 rounded-2xl text-xs font-bold shadow-sm transition btn-press">
+                        <i class="fa-solid fa-arrows-rotate mr-1"></i> 立即同步本機資料至雲端
+                    </button>
+                    <button onclick="handleSignOut()" class="w-full bg-oat hover:bg-oatDark text-cocoa py-2.5 rounded-2xl text-xs font-bold transition btn-press">
+                        登出（切換回訪客模式）
+                    </button>
+                </div>
+            </div>
+
+            <!-- 未登入表單 -->
+            <div id="auth-logged-out-view" class="space-y-4">
+                <p class="text-xs text-cocoaLight leading-relaxed">
+                    登入後你嘅作品進度、毛線庫存、工具箱同相片都會透過 <strong>Firebase Cloud Firestore</strong> 自動即時同步去所有裝置（iPad / iPhone / 電腦）。
+                </p>
+
+                <button onclick="handleGoogleSignIn()" class="w-full bg-white hover:bg-oat/40 border border-oatDark text-cocoa py-2.5 rounded-2xl text-sm font-bold flex items-center justify-center gap-2 shadow-2xs transition btn-press">
+                    <i class="fa-brands fa-google text-red-500"></i> 使用 Google 帳號登入
+                </button>
+
+                <div class="flex items-center gap-2 text-[11px] text-cocoaLight">
+                    <div class="flex-1 h-px bg-oatDark"></div>
+                    <span>或使用電郵 / 密碼</span>
+                    <div class="flex-1 h-px bg-oatDark"></div>
+                </div>
+
+                <form onsubmit="handleEmailAuth(event)" class="space-y-2.5 text-sm">
+                    <input type="email" id="auth-email" required placeholder="電子郵件地址" class="w-full bg-white border border-oatDark rounded-xl px-3.5 py-2 text-cocoa focus:outline-none focus:border-terracotta">
+                    <input type="password" id="auth-password" required minlength="6" placeholder="密碼 (至少 6 位)" class="w-full bg-white border border-oatDark rounded-xl px-3.5 py-2 text-cocoa focus:outline-none focus:border-terracotta">
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="submit" onclick="setAuthMode('login')" class="bg-terracotta hover:bg-terracottaDark text-white py-2.5 rounded-xl text-xs font-bold shadow-sm transition btn-press">登入</button>
+                        <button type="submit" onclick="setAuthMode('register')" class="bg-sage hover:bg-sageDark text-white py-2.5 rounded-xl text-xs font-bold shadow-sm transition btn-press">註冊新帳號</button>
+                    </div>
+                </form>
+
+                <p class="text-[11px] text-cocoaLight text-center">
+                    <button onclick="closeModal('auth-modal')" class="underline hover:text-cocoa">暫時維持訪客模式（本機儲存）</button>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自訂確認對話框 (代替原生 confirm) -->
+    <div id="custom-confirm-modal" class="fixed inset-0 bg-cocoa/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-cream rounded-3xl max-w-sm w-full p-6 shadow-xl border border-oatDark space-y-4 text-center">
+            <div class="w-12 h-12 rounded-full bg-terracotta/20 text-terracotta mx-auto flex items-center justify-center text-xl">
+                <i class="fa-solid fa-circle-exclamation"></i>
+            </div>
+            <h4 id="confirm-title" class="font-rounded font-bold text-base text-cocoa">確定要執行嗎？</h4>
+            <p id="confirm-desc" class="text-xs text-cocoaLight">此操作無法復原。</p>
+            <div class="flex gap-2 justify-center pt-2">
+                <button id="confirm-cancel-btn" class="flex-1 py-2.5 rounded-xl bg-oat text-cocoa text-xs font-bold">取消</button>
+                <button id="confirm-ok-btn" class="flex-1 py-2.5 rounded-xl bg-terracotta text-white text-xs font-bold shadow-sm">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 相片放大燈箱 (Lightbox) -->
+    <div id="photo-lightbox-modal" onclick="closeModal('photo-lightbox-modal')" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <button onclick="closeModal('photo-lightbox-modal')" class="fixed top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg transition">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div onclick="event.stopPropagation()" class="max-w-3xl w-full max-h-[90vh] flex flex-col items-center gap-3">
+            <img id="lightbox-img" src="" alt="作品放大相片" class="max-h-[75vh] w-auto max-w-full rounded-2xl shadow-2xl object-contain bg-cocoa/20">
+            <div class="bg-cream/95 text-cocoa px-4 py-2.5 rounded-2xl max-w-lg w-full text-center shadow-lg">
+                <p id="lightbox-project-name" class="text-xs font-bold text-terracottaDark"></p>
+                <p id="lightbox-caption" class="text-sm font-medium mt-0.5"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 資料結構與預設範例 ====================
+        const STORAGE_KEY = 'knitting_helper_data_v1';
+        const PRESET_SOURCES = ['Daiso', '淘寶', '日本樂天/代購', '本地毛冷店', '手作市集', '朋友贈送'];
+
+        const defaultData = {
+            projects: [
+                {
+                    id: 'proj_demo_1',
+                    name: '燕麥色麻花溫暖頸巾',
+                    type: '棒針',
+                    status: 'active',
+                    currentRow: 24,
+                    totalRows: 120,
+                    subRow: 4,
+                    yarnIds: ['yarn_demo_1'],
+                    toolIds: ['tool_demo_1'],
+                    notes: '起針 42 針，兩邊各 4 針桂花針防捲邊，中間織 8 針交叉麻花。手勢偏緊，用 4.5mm 輪針啱啱好！',
+                    patternMode: 'text',
+                    patternSteps: [
+                        { id: 's1', text: '起針：用長尾起針法起 42 針', done: true, active: false },
+                        { id: 's2', text: '第 1-6 段：雙羅紋編織 (2下針, 2上針)', done: true, active: false },
+                        { id: 's3', text: '第 7 段：4桂花針 + 34針麻花花樣排花 + 4桂花針', done: true, active: false },
+                        { id: 's4', text: '第 8-12 段：按花樣織，每 6 段扭一次麻花', done: false, active: true },
+                        { id: 's5', text: '重複花樣循環直至長度約 150cm', done: false, active: false },
+                        { id: 's6', text: '最後 6 段雙羅紋收針，藏線頭定型', done: false, active: false }
+                    ],
+                    patternImage: '',
+                    markerPercent: 45,
+                    photos: [],
+                    refWebLinks: [],
+                    refYouTubeLinks: [],
+                    refImages: []
+                },
+                {
+                    id: 'proj_demo_2',
+                    name: '陶土粉小雛菊杯墊',
+                    type: '鉤針',
+                    status: 'active',
+                    currentRow: 3,
+                    totalRows: 5,
+                    subRow: 0,
+                    yarnIds: ['yarn_demo_2', 'yarn_demo_3'],
+                    toolIds: ['tool_demo_2'],
+                    notes: '花心用米黃色，花瓣用陶土粉，最後一圈改用 3.0mm 鉤針會挺身啲。',
+                    patternMode: 'text',
+                    patternSteps: [
+                        { id: 'c1', text: 'R1 (米黃色)：環形起針 12 長針，引拔連接 (12)', done: true, active: false },
+                        { id: 'c2', text: 'R2 (陶土粉)：每針織 2 個中長針棗形針，中間鎖 1 針 (12花瓣)', done: true, active: false },
+                        { id: 'c3', text: 'R3 (燕麥白)：喺鎖針空隙入面織 3 長針 (36)', done: false, active: true },
+                        { id: 'c4', text: 'R4 (燕麥白)：(5短針, 1短針加針) x 6 (42)', done: false, active: false },
+                        { id: 'c5', text: 'R5：逆短針收邊，完成！', done: false, active: false }
+                    ],
+                    patternImage: '',
+                    markerPercent: 50,
+                    photos: [],
+                    refWebLinks: [],
+                    refYouTubeLinks: [],
+                    refImages: []
+                }
+            ],
+            yarns: [
+                {
+                    id: 'yarn_demo_1',
+                    name: 'Daruma Merino Style 美麗諾羊毛',
+                    colorHex: '#E5DEC9',
+                    colorCode: '#02 燕麥奶白',
+                    material: '100% 美麗諾羊毛',
+                    weight: 'Worsted',
+                    hookSize: '棒針 4.0-4.5mm',
+                    source: '日本樂天/代購',
+                    sourceCustom: '',
+                    qty: 4,
+                    unit: '球',
+                    location: '客廳藤籃上層'
+                },
+                {
+                    id: 'yarn_demo_2',
+                    name: '萌娃娃 4股精梳棉線',
+                    colorHex: '#D98A7C',
+                    colorCode: '#28 陶土粉',
+                    material: '60%棉 40%壓克力',
+                    weight: 'DK',
+                    hookSize: '鉤針 2.5-3.0mm',
+                    source: '淘寶',
+                    sourceCustom: '',
+                    qty: 2.5,
+                    unit: '球',
+                    location: '透明收納箱 A'
+                },
+                {
+                    id: 'yarn_demo_3',
+                    name: 'Daiso 棉混毛冷',
+                    colorHex: '#F3E5AB',
+                    colorCode: '#05 奶油黃',
+                    material: '60%棉 40%壓克力',
+                    weight: 'DK',
+                    hookSize: '鉤針 2.5-3.0mm',
+                    source: 'Daiso',
+                    sourceCustom: '',
+                    qty: 1,
+                    unit: '球',
+                    location: '透明收納箱 A'
+                }
+            ],
+            tools: [
+                {
+                    id: 'tool_demo_1',
+                    category: '棒針',
+                    material: '竹製',
+                    name: 'Clover 匠 輪針 (80cm)',
+                    size: '4.5mm / 日規8號',
+                    status: 'in_use',
+                    note: '連接線好順滑，適合織頸巾同冷衫'
+                },
+                {
+                    id: 'tool_demo_2',
+                    category: '鉤針',
+                    material: '金屬 / 鋁合金',
+                    name: 'Tulip Etimo 玫瑰紅鉤針',
+                    size: '3.0mm / 日規5/0號',
+                    status: 'in_use',
+                    note: '軟膠手柄超好揸，唔易手痠'
+                },
+                {
+                    id: 'tool_demo_3',
+                    category: '棒針',
+                    material: '木製 / 彩木',
+                    name: 'KnitPro Symfonie 彩木輪針 (60cm)',
+                    size: '3.5mm / 美規4號',
+                    status: 'idle',
+                    note: '針尖夠尖，織蕾絲花樣好方便'
+                },
+                {
+                    id: 'tool_demo_4',
+                    category: '配件',
+                    material: '樹脂 / 塑膠',
+                    name: '莫蘭迪色別針式記號扣套裝',
+                    size: '混合裝 (30粒)',
+                    status: 'idle',
+                    note: '放喺隨身小布袋入面'
+                }
+            ]
+        };
+
+        // 全域狀態
+        let appData = { projects: [], yarns: [], tools: [] };
+        let currentTab = 'projects';
+        let currentProjectFilter = 'all';
+        let currentGalleryFilter = 'all';
+        let currentToolFilter = 'all';
+        let activeProjectId = null;
+        let noteSaveTimer = null;
+
+        // ==================== 初始化與資料儲存 ====================
+        function initApp() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    appData = JSON.parse(saved);
+                    if (!Array.isArray(appData.projects)) appData.projects = [];
+                    if (!Array.isArray(appData.yarns)) appData.yarns = [];
+                    if (!Array.isArray(appData.tools)) appData.tools = [];
+                } catch (e) {
+                    console.error('讀取資料失敗，載入預設範例', e);
+                    appData = JSON.parse(JSON.stringify(defaultData));
+                }
+            } else {
+                appData = JSON.parse(JSON.stringify(defaultData));
+                saveData();
+            }
+
+            switchTab('projects');
+            renderProjectsList();
+            renderGallery();
+            renderYarnList();
+            renderToolsList();
+            setupMarkerDrag();
+            setupClipboardPasteForPattern();
+            setupProjectPhotoDropzone();
+        }
+
+        function saveData(showToastMsg = false) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                if (showToastMsg) showToast(showToastMsg);
+            } catch (e) {
+                showToast('儲存空間已滿，建議刪除過大圖片或匯出備份！');
+            }
+            if (typeof window.syncToCloud === 'function') {
+                window.syncToCloud(appData);
+            }
+        }
+
+        // ==================== 1. 進行中作品列表與操作 ====================
+        function filterProjects(filter) {
+            currentProjectFilter = filter;
+            document.querySelectorAll('.proj-filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.classList.add('bg-cocoa', 'text-cream');
+                    btn.classList.remove('bg-oat', 'text-cocoa');
+                } else {
+                    btn.classList.remove('bg-cocoa', 'text-cream');
+                    btn.classList.add('bg-oat', 'text-cocoa');
+                }
+            });
+            renderProjectsList();
+        }
+
+        function renderProjectsList() {
+            const grid = document.getElementById('projects-grid');
+            const filtered = appData.projects.filter(p => {
+                if (currentProjectFilter === 'all') return true;
+                return p.status === currentProjectFilter;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-3xl p-10 text-center stitch-border space-y-3">
+                        <div class="w-14 h-14 rounded-full bg-oat text-cocoaLight mx-auto flex items-center justify-center text-2xl">
+                            <i class="fa-solid fa-basket-shopping"></i>
+                        </div>
+                        <p class="font-rounded font-bold text-cocoa">暫時未有相關作品</p>
+                        <p class="text-xs text-cocoaLight">撳右上角「開新作品」開始記錄你嘅新編織計劃啦！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(p => {
+                const percent = Math.min(100, Math.round((p.currentRow / (p.totalRows || 1)) * 100));
+                const statusMap = {
+                    active: { label: '進行中', badge: 'bg-terracotta/15 text-terracottaDark' },
+                    paused: { label: '暫停中', badge: 'bg-oat text-cocoaLight' },
+                    completed: { label: '已完成', badge: 'bg-sage/20 text-sageDark' }
+                };
+                const st = statusMap[p.status] || statusMap.active;
+
+                const linkedYarns = (p.yarnIds || []).map(yid => appData.yarns.find(y => y.id === yid)).filter(Boolean);
+                const colorDots = linkedYarns.map(y => `<span class="w-3.5 h-3.5 rounded-full border border-black/10 inline-block" style="background-color:${y.colorHex}" title="${escapeHTML(y.name)}"></span>`).join('');
+
+                const photos = p.photos || [];
+                const coverPhoto = photos.find(ph => ph.isCover) || photos[0];
+                const coverHTML = coverPhoto ? `
+                    <div class="w-full h-36 rounded-2xl overflow-hidden bg-oat border border-oatDark/60 relative mb-1">
+                        <img src="${coverPhoto.dataUrl}" alt="${escapeHTML(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                        ${photos.length > 1 ? `<span class="absolute bottom-2 right-2 bg-cocoa/70 text-cream text-[10px] font-bold px-2 py-0.5 rounded-full backdrop-blur-xs"><i class="fa-regular fa-images mr-1"></i>${photos.length}</span>` : ''}
+                    </div>
+                ` : '';
+
+                return `
+                    <div onclick="openProjectWorkspace('${p.id}')" class="bg-white hover:bg-oat/20 rounded-3xl p-5 shadow-sm border border-oatDark cursor-pointer transition group flex flex-col justify-between space-y-4">
+                        <div class="space-y-2">
+                            ${coverHTML}
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-oat text-cocoa">${escapeHTML(p.type)}</span>
+                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${st.badge}">${st.label}</span>
+                            </div>
+                            <h3 class="font-rounded font-bold text-lg text-cocoa group-hover:text-terracottaDark transition line-clamp-1">${escapeHTML(p.name)}</h3>
+                            <div class="flex items-center gap-1.5 text-xs text-cocoaLight">
+                                ${colorDots ? `<div class="flex items-center gap-1 mr-1">${colorDots}</div>` : ''}
+                                <span class="truncate">${linkedYarns.map(y => escapeHTML(y.name)).join(', ') || '未指定毛線'}</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5 pt-2 border-t border-oatDark/60">
+                            <div class="flex justify-between items-baseline text-xs">
+                                <span class="font-bold text-cocoa">第 <span class="text-base text-terracottaDark">${p.currentRow}</span> / ${p.totalRows} 段</span>
+                                <span class="font-bold text-sageDark">${percent}%</span>
+                            </div>
+                            <div class="w-full bg-oat rounded-full h-2.5 overflow-hidden">
+                                <div class="bg-terracotta h-full rounded-full transition-all" style="width: ${percent}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openProjectFormModal(editId = null) {
+            const modal = document.getElementById('project-modal');
+            const form = document.getElementById('project-form');
+            form.reset();
+
+            const proj = editId ? appData.projects.find(p => p.id === editId) : null;
+            document.getElementById('proj-modal-title').textContent = proj ? '編輯作品資料' : '開新編織作品';
+            document.getElementById('proj-id').value = proj ? proj.id : '';
+            document.getElementById('proj-name').value = proj ? proj.name : '';
+            document.getElementById('proj-type').value = proj ? proj.type : '棒針';
+            document.getElementById('proj-status').value = proj ? proj.status : 'active';
+            document.getElementById('proj-current-row').value = proj ? proj.currentRow : 0;
+            document.getElementById('proj-total-rows').value = proj ? proj.totalRows : 50;
+
+            document.getElementById('btn-delete-proj').classList.toggle('hidden', !proj);
+
+            const yarnBox = document.getElementById('proj-yarn-checkboxes');
+            if (appData.yarns.length === 0) {
+                yarnBox.innerHTML = '<p class="text-cocoaLight">毛線庫存暫時未有資料</p>';
+            } else {
+                yarnBox.innerHTML = appData.yarns.map(y => {
+                    const checked = proj && (proj.yarnIds || []).includes(y.id) ? 'checked' : '';
+                    return `
+                        <label class="flex items-center gap-2 cursor-pointer hover:bg-oat/40 p-1 rounded-lg">
+                            <input type="checkbox" name="proj-yarns" value="${y.id}" ${checked} class="accent-terracotta rounded">
+                            <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${y.colorHex}"></span>
+                            <span class="truncate text-cocoa">${escapeHTML(y.name)} (${escapeHTML(y.colorCode || '')})</span>
+                        </label>
+                    `;
+                }).join('');
+            }
+
+            const toolBox = document.getElementById('proj-tool-checkboxes');
+            if (appData.tools.length === 0) {
+                toolBox.innerHTML = '<p class="text-cocoaLight">工具箱暫時未有資料</p>';
+            } else {
+                toolBox.innerHTML = appData.tools.map(t => {
+                    const checked = proj && (proj.toolIds || []).includes(t.id) ? 'checked' : '';
+                    return `
+                        <label class="flex items-center gap-2 cursor-pointer hover:bg-oat/40 p-1 rounded-lg">
+                            <input type="checkbox" name="proj-tools" value="${t.id}" ${checked} class="accent-terracotta rounded">
+                            <span class="truncate text-cocoa">[${escapeHTML(t.category)}] ${escapeHTML(t.name)} - ${escapeHTML(t.size)}</span>
+                        </label>
+                    `;
+                }).join('');
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function saveProjectForm(e) {
+            e.preventDefault();
+            const id = document.getElementById('proj-id').value;
+            const name = document.getElementById('proj-name').value.trim();
+            const type = document.getElementById('proj-type').value;
+            const status = document.getElementById('proj-status').value;
+            const currentRow = Math.max(0, parseInt(document.getElementById('proj-current-row').value) || 0);
+            const totalRows = Math.max(1, parseInt(document.getElementById('proj-total-rows').value) || 1);
+
+            const yarnIds = Array.from(document.querySelectorAll('input[name="proj-yarns"]:checked')).map(cb => cb.value);
+            const toolIds = Array.from(document.querySelectorAll('input[name="proj-tools"]:checked')).map(cb => cb.value);
+
+            if (id) {
+                const idx = appData.projects.findIndex(p => p.id === id);
+                if (idx !== -1) {
+                    appData.projects[idx] = {
+                        ...appData.projects[idx],
+                        name, type, status, currentRow, totalRows, yarnIds, toolIds
+                    };
+                }
+                saveData('作品資料已更新！');
+                if (activeProjectId === id) renderWorkspace();
+            } else {
+                const newProj = {
+                    id: 'proj_' + Date.now(),
+                    name, type, status, currentRow, totalRows,
+                    subRow: 0,
+                    yarnIds, toolIds,
+                    notes: '',
+                    patternMode: 'text',
+                    patternSteps: [],
+                    patternImage: '',
+                    markerPercent: 40,
+                    photos: [],
+                    refWebLinks: [],
+                    refYouTubeLinks: [],
+                    refImages: []
+                };
+                appData.projects.unshift(newProj);
+                saveData('已建立新作品！');
+            }
+
+            closeModal('project-modal');
+            renderProjectsList();
+        }
+
+        function deleteCurrentProject() {
+            const id = document.getElementById('proj-id').value;
+            if (!id) return;
+            showConfirm('刪除作品', '確定要刪除呢個作品同佢嘅織圖進度嗎？', () => {
+                appData.projects = appData.projects.filter(p => p.id !== id);
+                saveData('作品已刪除');
+                closeModal('project-modal');
+                if (activeProjectId === id) closeProjectWorkspace();
+                renderProjectsList();
+            });
+        }
+
+        // ==================== 2. 單一作品工作台 ====================
+        function openProjectWorkspace(id) {
+            activeProjectId = id;
+            document.getElementById('projects-list-view').classList.add('hidden');
+            document.getElementById('project-workspace-view').classList.remove('hidden');
+            renderWorkspace();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function closeProjectWorkspace() {
+            activeProjectId = null;
+            document.getElementById('project-workspace-view').classList.add('hidden');
+            document.getElementById('projects-list-view').classList.remove('hidden');
+            renderProjectsList();
+        }
+
+        function editCurrentProject() {
+            if (activeProjectId) openProjectFormModal(activeProjectId);
+        }
+
+        function getActiveProject() {
+            return appData.projects.find(p => p.id === activeProjectId);
+        }
+
+        function renderWorkspace() {
+            const p = getActiveProject();
+            if (!p) return;
+
+            document.getElementById('ws-type-badge').textContent = p.type;
+            document.getElementById('ws-title').textContent = p.name;
+            document.getElementById('ws-status-select').value = p.status;
+
+            updateCounterUI(p);
+
+            const yarnsEl = document.getElementById('ws-linked-yarns');
+            const linkedYarns = (p.yarnIds || []).map(id => appData.yarns.find(y => y.id === id)).filter(Boolean);
+            yarnsEl.innerHTML = linkedYarns.length ? linkedYarns.map(y => `
+                <span class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-oatDark text-cocoa">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background-color:${y.colorHex}"></span>
+                    ${escapeHTML(y.name)} <span class="text-cocoaLight">(${escapeHTML(y.colorCode || '')})</span>
+                </span>
+            `).join('') : '<span class="text-cocoaLight">未關聯毛線（可按右上角「編輯」加入）</span>';
+
+            const toolsEl = document.getElementById('ws-linked-tools');
+            const linkedTools = (p.toolIds || []).map(id => appData.tools.find(t => t.id === id)).filter(Boolean);
+            toolsEl.innerHTML = linkedTools.length ? linkedTools.map(t => `
+                <span class="inline-flex items-center gap-1 bg-white px-2.5 py-1 rounded-xl border border-oatDark text-cocoa">
+                    <i class="fa-solid fa-pen-nib text-sageDark text-[10px]"></i>
+                    ${escapeHTML(t.name)} (${escapeHTML(t.size)})
+                </span>
+            `).join('') : '<span class="text-cocoaLight">未關聯工具</span>';
+
+            document.getElementById('ws-notes').value = p.notes || '';
+
+            renderProjectPhotos(p);
+            renderProjectReferences(p);
+            switchPatternMode(p.patternMode || 'text', false);
+            renderPatternSteps(p);
+            renderPatternImage(p);
+        }
+
+        // ==================== 2.6 作品來源參考（網頁 / YouTube / 圖片） ====================
+        function extractYouTubeId(url) {
+            if (!url) return null;
+            const reg = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=|shorts\/)([^#&?]*).*/;
+            const match = url.match(reg);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+
+        function renderProjectReferences(p) {
+            // 1. 網頁連結
+            const webListEl = document.getElementById('ws-ref-web-list');
+            const webLinks = p.refWebLinks || [];
+            webListEl.innerHTML = webLinks.length === 0
+                ? '<p class="text-[11px] text-cocoaLight text-center py-1">未有網頁連結</p>'
+                : webLinks.map(item => `
+                    <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-oatDark/70 text-xs">
+                        <a href="${escapeAttr(item.url)}" target="_blank" rel="noopener noreferrer" class="flex-1 truncate text-sageDark hover:text-terracottaDark font-medium flex items-center gap-1.5">
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            <span class="truncate">${escapeHTML(item.title || item.url)}</span>
+                        </a>
+                        <button onclick="deleteRefWebLink('${item.id}')" class="text-cocoaLight hover:text-red-500 px-1" title="刪除">
+                            <i class="fa-solid fa-trash text-[11px]"></i>
+                        </button>
+                    </div>
+                `).join('');
+
+            // 2. YouTube 教學影片
+            const ytListEl = document.getElementById('ws-ref-yt-list');
+            const ytLinks = p.refYouTubeLinks || [];
+            ytListEl.innerHTML = ytLinks.length === 0
+                ? '<p class="text-[11px] text-cocoaLight text-center py-1">未有 YouTube 教學影片</p>'
+                : ytLinks.map(item => {
+                    const ytId = item.videoId || extractYouTubeId(item.url);
+                    const thumbUrl = ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : '';
+                    return `
+                        <div class="bg-white rounded-2xl border border-oatDark/70 overflow-hidden text-xs">
+                            <div class="flex items-center gap-2.5 p-2">
+                                ${thumbUrl ? `<img src="${thumbUrl}" alt="YouTube 縮圖" class="w-20 h-12 rounded-lg object-cover shrink-0 bg-oat">` : `<div class="w-20 h-12 rounded-lg bg-red-50 text-red-500 flex items-center justify-center shrink-0"><i class="fa-brands fa-youtube text-xl"></i></div>`}
+                                <div class="flex-1 min-w-0">
+                                    <p class="font-bold text-cocoa truncate">${escapeHTML(item.title || 'YouTube 教學影片')}</p>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        ${ytId ? `<button onclick="toggleYtEmbed('${item.id}')" class="text-[11px] font-bold text-red-500 hover:underline"><i class="fa-solid fa-play mr-0.5"></i> ${item.expanded ? '收合播放器' : '內嵌播放'}</button>` : ''}
+                                        <a href="${escapeAttr(item.url)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-cocoaLight hover:text-cocoa underline">跳轉 YouTube</a>
+                                    </div>
+                                </div>
+                                <button onclick="deleteRefYouTubeLink('${item.id}')" class="text-cocoaLight hover:text-red-500 px-1.5" title="刪除">
+                                    <i class="fa-solid fa-trash text-[11px]"></i>
+                                </button>
+                            </div>
+                            ${(ytId && item.expanded) ? `
+                                <div class="w-full aspect-video bg-black">
+                                    <iframe src="https://www.youtube.com/embed/${ytId}" class="w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+
+            // 3. 靈感 / 來源參考圖片
+            const imgGrid = document.getElementById('ws-ref-images-grid');
+            const imgEmpty = document.getElementById('ws-ref-images-empty');
+            const refImages = p.refImages || [];
+            if (refImages.length === 0) {
+                imgGrid.innerHTML = '';
+                imgEmpty.classList.remove('hidden');
+            } else {
+                imgEmpty.classList.add('hidden');
+                imgGrid.innerHTML = refImages.map(img => `
+                    <div class="relative aspect-square rounded-xl overflow-hidden bg-oat border border-oatDark group cursor-pointer" onclick="openLightbox('${img.dataUrl}', '${escapeAttr(p.name)} - 參考圖片', '${escapeAttr(img.caption || '')}')">
+                        <img src="${img.dataUrl}" alt="參考圖片" class="w-full h-full object-cover group-hover:scale-105 transition-transform">
+                        <button onclick="event.stopPropagation(); deleteRefImage('${img.id}')" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-white/90 hover:bg-red-500 hover:text-white text-cocoa flex items-center justify-center text-[10px] shadow" title="刪除參考圖">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function addRefWebLink() {
+            const p = getActiveProject();
+            if (!p) return;
+            const title = document.getElementById('ref-web-title').value.trim();
+            let url = document.getElementById('ref-web-url').value.trim();
+            if (!url) {
+                showToast('請輸入網頁連結！');
+                return;
+            }
+            if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+            if (!p.refWebLinks) p.refWebLinks = [];
+            p.refWebLinks.push({ id: 'rw_' + Date.now(), title: title || url, url });
+            document.getElementById('ref-web-title').value = '';
+            document.getElementById('ref-web-url').value = '';
+            saveData('已新增參考網頁連結！');
+            renderProjectReferences(p);
+        }
+
+        function deleteRefWebLink(id) {
+            const p = getActiveProject();
+            if (!p) return;
+            p.refWebLinks = (p.refWebLinks || []).filter(i => i.id !== id);
+            saveData('已移除連結');
+            renderProjectReferences(p);
+        }
+
+        function addRefYouTubeLink() {
+            const p = getActiveProject();
+            if (!p) return;
+            const title = document.getElementById('ref-yt-title').value.trim();
+            const url = document.getElementById('ref-yt-url').value.trim();
+            if (!url) {
+                showToast('請貼上 YouTube 連結！');
+                return;
+            }
+            const videoId = extractYouTubeId(url);
+            if (!p.refYouTubeLinks) p.refYouTubeLinks = [];
+            p.refYouTubeLinks.push({
+                id: 'ryt_' + Date.now(),
+                title: title || 'YouTube 教學影片',
+                url,
+                videoId: videoId || '',
+                expanded: false
+            });
+            document.getElementById('ref-yt-title').value = '';
+            document.getElementById('ref-yt-url').value = '';
+            saveData(videoId ? '已加入 YouTube 教學影片！' : '已加入連結（未能自動辨識影片 ID）');
+            renderProjectReferences(p);
+        }
+
+        function toggleYtEmbed(id) {
+            const p = getActiveProject();
+            if (!p || !p.refYouTubeLinks) return;
+            const item = p.refYouTubeLinks.find(i => i.id === id);
+            if (item) {
+                item.expanded = !item.expanded;
+                renderProjectReferences(p);
+            }
+        }
+
+        function deleteRefYouTubeLink(id) {
+            const p = getActiveProject();
+            if (!p) return;
+            p.refYouTubeLinks = (p.refYouTubeLinks || []).filter(i => i.id !== id);
+            saveData('已移除 YouTube 影片');
+            renderProjectReferences(p);
+        }
+
+        function handleRefImagesUpload(e) {
+            const files = Array.from(e.target.files || []);
+            const p = getActiveProject();
+            if (!p) return;
+            files.forEach(file => {
+                if (!file.type.startsWith('image/')) return;
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        const MAX_SIZE = 900;
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > height && width > MAX_SIZE) {
+                            height = Math.round((height * MAX_SIZE) / width);
+                            width = MAX_SIZE;
+                        } else if (height > MAX_SIZE) {
+                            width = Math.round((width * MAX_SIZE) / height);
+                            height = MAX_SIZE;
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                        if (!p.refImages) p.refImages = [];
+                        p.refImages.push({
+                            id: 'ri_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                            dataUrl: canvas.toDataURL('image/jpeg', 0.78),
+                            caption: ''
+                        });
+                        saveData('已加入參考圖片！');
+                        renderProjectReferences(p);
+                    };
+                    img.src = evt.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+            e.target.value = '';
+        }
+
+        function deleteRefImage(id) {
+            const p = getActiveProject();
+            if (!p) return;
+            showConfirm('刪除參考圖片', '確定要刪除呢張參考圖片嗎？', () => {
+                p.refImages = (p.refImages || []).filter(i => i.id !== id);
+                saveData('參考圖片已刪除');
+                renderProjectReferences(p);
+            });
+        }
+
+        // ==================== 6. Firebase 登入與介面橋接 ====================
+        let currentAuthMode = 'login';
+
+        function openAuthModal() {
+            document.getElementById('auth-modal').classList.remove('hidden');
+        }
+
+        function setAuthMode(mode) {
+            currentAuthMode = mode;
+        }
+
+        function setSyncIndicator(state, label) {
+            const dot = document.getElementById('sync-status-dot');
+            const detail = document.getElementById('auth-sync-detail');
+            if (!dot) return;
+            dot.className = 'w-2.5 h-2.5 rounded-full shrink-0';
+            if (state === 'synced') {
+                dot.classList.add('bg-sage');
+            } else if (state === 'syncing') {
+                dot.classList.add('bg-sky-400', 'animate-pulse');
+            } else {
+                dot.classList.add('bg-amber-400');
+            }
+            if (detail) detail.textContent = `狀態：${label}`;
+        }
+
+        function updateAuthUI(user) {
+            const banner = document.getElementById('guest-banner');
+            const textEl = document.getElementById('header-auth-text');
+            const inView = document.getElementById('auth-logged-in-view');
+            const outView = document.getElementById('auth-logged-out-view');
+            const emailEl = document.getElementById('auth-user-email');
+
+            if (user) {
+                banner.classList.add('hidden');
+                textEl.textContent = user.email ? user.email.split('@')[0] : '已登入';
+                inView.classList.remove('hidden');
+                outView.classList.add('hidden');
+                emailEl.textContent = user.email || user.uid;
+                setSyncIndicator('synced', '已同步至雲端');
+            } else {
+                banner.classList.remove('hidden');
+                textEl.textContent = '訪客模式';
+                inView.classList.add('hidden');
+                outView.classList.remove('hidden');
+                setSyncIndicator('offline', '離線本機模式');
+            }
+        }
+
+        function handleGoogleSignIn() {
+            if (typeof window.firebaseGoogleSignIn === 'function') window.firebaseGoogleSignIn();
+        }
+
+        function handleEmailAuth(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value;
+            if (typeof window.firebaseEmailAuth === 'function') {
+                window.firebaseEmailAuth(currentAuthMode, email, password);
+            }
+        }
+
+        function handleSignOut() {
+            if (typeof window.firebaseSignOut === 'function') window.firebaseSignOut();
+        }
+
+        function forceCloudPush() {
+            if (typeof window.syncToCloud === 'function') {
+                window.syncToCloud(appData);
+                showToast('正在同步資料至雲端...');
+            }
+        }
+
+        // 啟動應用程式
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+
+    <!-- Firebase 雲端同步模組 (部署至 GitHub Pages 時請填入你的 Firebase Config) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            onAuthStateChanged,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            setDoc,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 請在此替換為你的 Firebase 專案設定
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : {
+                apiKey: "YOUR_API_KEY",
+                authDomain: "YOUR_PROJECT.firebaseapp.com",
+                projectId: "YOUR_PROJECT_ID",
+                storageBucket: "YOUR_PROJECT.appspot.com",
+                messagingSenderId: "YOUR_SENDER_ID",
+                appId: "YOUR_APP_ID"
+            };
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'knitting-helper';
+        let fbApp = null, auth = null, db = null, currentUser = null, unsubscribeSnap = null, isApplyingRemote = false;
+
+        try {
+            if (firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY") {
+                fbApp = initializeApp(firebaseConfig);
+                auth = getAuth(fbApp);
+                db = getFirestore(fbApp);
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    updateAuthUI(user);
+                    if (unsubscribeSnap) {
+                        unsubscribeSnap();
+                        unsubscribeSnap = null;
+                    }
+                    if (user) {
+                        const docRef = doc(db, 'artifacts', appId, 'users', user.uid, 'knitting_state', 'main');
+                        unsubscribeSnap = onSnapshot(docRef, (snap) => {
+                            if (snap.exists()) {
+                                const remote = snap.data();
+                                if (remote && remote.payload) {
+                                    isApplyingRemote = true;
+                                    try {
+                                        appData = JSON.parse(remote.payload);
+                                        localStorage.setItem(STORAGE_KEY, remote.payload);
+                                        if (activeProjectId) renderWorkspace();
+                                        else renderProjectsList();
+                                        renderGallery();
+                                        renderYarnList();
+                                        renderToolsList();
+                                        setSyncIndicator('synced', '已與雲端即時同步');
+                                    } finally {
+                                        isApplyingRemote = false;
+                                    }
+                                }
+                            }
+                        }, (err) => {
+                            console.error('Firestore 監聽錯誤:', err);
+                            setSyncIndicator('offline', '雲端同步連線異常');
+                        });
+                    }
+                });
+            }
+        } catch (err) {
+            console.warn('Firebase 尚未設定，使用訪客本機模式:', err);
+        }
+
+        window.syncToCloud = async (dataObj) => {
+            if (!db || !currentUser || isApplyingRemote) return;
+            try {
+                setSyncIndicator('syncing', '同步中...');
+                const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'knitting_state', 'main');
+                await setDoc(docRef, {
+                    payload: JSON.stringify(dataObj),
+                    updatedAt: Date.now()
+                });
+                setSyncIndicator('synced', '已同步至雲端');
+            } catch (e) {
+                console.error('雲端寫入失敗:', e);
+                setSyncIndicator('offline', '同步失敗（資料已存於本機）');
+            }
+        };
+
+        window.firebaseGoogleSignIn = async () => {
+            if (!auth) { showToast('請先在程式碼中填入 Firebase 設定！'); return; }
+            try {
+                await signInWithPopup(auth, new GoogleAuthProvider());
+                closeModal('auth-modal');
+                showToast('Google 登入成功，已開啟雲端同步！');
+            } catch (e) {
+                showToast('登入失敗：' + e.message);
+            }
+        };
+
+        window.firebaseEmailAuth = async (mode, email, password) => {
+            if (!auth) { showToast('請先在程式碼中填入 Firebase 設定！'); return; }
+            try {
+                if (mode === 'register') {
+                    await createUserWithEmailAndPassword(auth, email, password);
+                    showToast('註冊成功，已開啟雲端同步！');
+                } else {
+                    await signInWithEmailAndPassword(auth, email, password);
+                    showToast('登入成功，已開啟雲端同步！');
+                }
+                closeModal('auth-modal');
+            } catch (e) {
+                showToast('驗證失敗：' + e.message);
+            }
+        };
+
+        window.firebaseSignOut = async () => {
+            if (!auth) return;
+            await signOut(auth);
+            closeModal('auth-modal');
+            showToast('已登出，切換回訪客模式');
+        };
+    </script>
+</body>
+</html>
